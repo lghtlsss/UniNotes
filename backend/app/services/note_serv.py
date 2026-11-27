@@ -1,9 +1,11 @@
 from fastapi import HTTPException, status
 from app.schemas import SNoteCreate, SNoteContentUpdate, SNoteTitleUpdate
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import Note
+from sqlalchemy.orm.attributes import flag_modified
+from app.models import Note, Image
 from sqlalchemy import select
 from datetime import datetime, timezone
+from app.services import storage
 
 
 async def create_note_serv(data: SNoteCreate, db: AsyncSession, user_id: int) -> Note:
@@ -29,6 +31,19 @@ async def all_notes_serv(db: AsyncSession, user_id: int):
     result = await db.execute(select(Note).where(Note.user_id == user_id))
     return result.scalars().all()
 
+async def check_image_accessibility(image_id: int, note_id: int, db: AsyncSession, user_id: int):
+    statement = await db.execute(
+        select(Image).where(Image.id == image_id, Image.note_id == note_id, Note.user_id == user_id))
+    image = statement.scalar_one_or_none()
+
+    if image is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+
+    if not await storage.file_exists(image.object_key):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+
+    return image
+
 
 async def note_by_id_serv(db: AsyncSession, note_id: int, user_id: int):
     result = await db.execute(select(Note).where(Note.id == note_id, Note.user_id == user_id))
@@ -36,6 +51,14 @@ async def note_by_id_serv(db: AsyncSession, note_id: int, user_id: int):
 
     if note is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+
+    for item in note.content["content"]:
+        if item.get("type") == "image":
+            image = await check_image_accessibility(item["image_id"], note_id, db, user_id)
+            item["url"] = storage.generate_load_presigned_url(image.object_key)
+
+    flag_modified(note, "content")
+
 
     return note
 

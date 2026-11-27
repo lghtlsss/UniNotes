@@ -19,7 +19,7 @@ async def get_all_notes(db: AsyncSession = Depends(get_db), user: User = Depends
     return await all_notes_serv(db, user.id)
 
 
-@router.get("/byid/{note_id}")
+@router.get("read/byid/{note_id}")
 async def get_single_note(note_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     return await note_by_id_serv(db, note_id, user.id)
 
