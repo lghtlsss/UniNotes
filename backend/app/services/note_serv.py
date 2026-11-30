@@ -56,7 +56,7 @@ async def note_by_id_serv(db: AsyncSession, note_id: int, user_id: int):
     for item in note.content["content"]:
         if item.get("type") == "image":
             image = await check_image_accessibility(item["image_id"], note_id, db, user_id)
-            item["url"] = storage.generate_load_presigned_url(image.object_key)
+            item["url"] = await storage.generate_load_presigned_url(image.object_key)
 
     flag_modified(note, "content")
 
@@ -115,3 +115,25 @@ async def update_content_serv(data, note_id: int, db: AsyncSession, user_id: int
         raise
     await db.refresh(db_note)
     return db_note
+
+
+async def delete_note_serv(note_id: int, db: AsyncSession, user_id: int):
+    note = await check_note_accessibility(note_id, db, user_id)
+
+    statement = await db.execute(select(Image).where(Image.note_id == note.id))
+    images = statement.scalars().all()
+    object_keys = [item.object_key for item in images]
+
+    for image in images:
+        await db.delete(image)
+
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+
+    for obj_key in object_keys:
+        await storage.delete_file(obj_key)
+
+    return {"message": "success"}
