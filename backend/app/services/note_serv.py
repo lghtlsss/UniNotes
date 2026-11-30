@@ -31,6 +31,7 @@ async def all_notes_serv(db: AsyncSession, user_id: int):
     result = await db.execute(select(Note).where(Note.user_id == user_id))
     return result.scalars().all()
 
+
 async def check_image_accessibility(image_id: int, note_id: int, db: AsyncSession, user_id: int):
     statement = await db.execute(
         select(Image).where(Image.id == image_id, Image.note_id == note_id, Note.user_id == user_id))
@@ -59,11 +60,10 @@ async def note_by_id_serv(db: AsyncSession, note_id: int, user_id: int):
 
     flag_modified(note, "content")
 
-
     return note
 
 
-async def check_accessibility(note_id: int, db: AsyncSession, user_id: int):
+async def check_note_accessibility(note_id: int, db: AsyncSession, user_id: int):
     res = await db.execute(select(Note).where(Note.id == note_id, Note.user_id == user_id))
     db_note = res.scalar_one_or_none()
 
@@ -84,7 +84,7 @@ async def check_version(version: int, note_id: int, db: AsyncSession):
 
 
 async def change_title_serv(data: SNoteTitleUpdate, note_id: int, db: AsyncSession, user_id: int):
-    await check_accessibility(note_id, db, user_id)
+    await check_note_accessibility(note_id, db, user_id)
     db_note = await check_version(data.version, note_id, db)
 
     db_note.title = data.title
@@ -101,7 +101,7 @@ async def change_title_serv(data: SNoteTitleUpdate, note_id: int, db: AsyncSessi
 
 
 async def update_content_serv(data, note_id: int, db: AsyncSession, user_id: int):
-    await check_accessibility(note_id, db, user_id)
+    await check_note_accessibility(note_id, db, user_id)
 
     db_note = await check_version(data.version, note_id, db)
     db_note.content = data.content
