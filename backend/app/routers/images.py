@@ -6,7 +6,7 @@ from app.dependencies import get_current_user
 from app.schemas import SImageLoadResponse
 from app.services.images_serv import upload_image_serv, get_image_link, delete_image_serv
 
-router = APIRouter(prefix="images", tags=["Images"])
+router = APIRouter(prefix="/images", tags=["Images"])
 
 
 @router.post("/{note_id}/upload", response_model=SImageLoadResponse)
