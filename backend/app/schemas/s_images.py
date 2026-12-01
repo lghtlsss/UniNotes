@@ -11,3 +11,7 @@ class SImageLoadResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class STemporaryLink(BaseModel):
+    temp_link: str

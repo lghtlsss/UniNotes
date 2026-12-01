@@ -28,6 +28,7 @@ async def upload_image_serv(note_id: int, file, db: AsyncSession, user_id):
         note_id=note.id,
         object_key=object_key,
         filename=file.filename,
+        content_type=file.content_type,
         size=file.size,
     )
 
@@ -36,6 +37,7 @@ async def upload_image_serv(note_id: int, file, db: AsyncSession, user_id):
         await db.commit()
     except Exception:
         await db.rollback()
+        storage.delete_file(object_key)
         raise
     await db.refresh(uploaded_image)
     return uploaded_image
