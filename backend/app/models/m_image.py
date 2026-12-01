@@ -7,11 +7,11 @@ from app.base import Base
 class Image(Base):
     __tablename__ = "images"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
     note_id: Mapped[int] = mapped_column(
         ForeignKey("notes.id", ondelete="CASCADE"),
-        nullable=False
+        nullable=False, index=True
     )
 
     object_key: Mapped[str] = mapped_column(
