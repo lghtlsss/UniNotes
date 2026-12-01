@@ -13,7 +13,7 @@ class Note(Base):
 
     title: Mapped[str] = mapped_column(String(100), nullable=False)
 
-    content: Mapped[dict] = mapped_column(
+    content: Mapped[list[dict]] = mapped_column(
         JSONB,
         nullable=False,
     )

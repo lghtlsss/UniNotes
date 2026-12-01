@@ -14,6 +14,12 @@ class Image(Base):
         nullable=False, index=True
     )
 
+    ownership: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
     object_key: Mapped[str] = mapped_column(
         String(512),
         nullable=False,
