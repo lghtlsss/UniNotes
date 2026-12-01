@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from app.services.storage_serv import storage
 
 
-async def validate_json(data, db):
+async def validate_json(data, db, user_id):
     if data.title == "":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No title provided")
 
@@ -19,7 +19,10 @@ async def validate_json(data, db):
             if item.get("id") is None:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No image id")
             else:
-                statement = await db.execute(select(Image).where(Image.id == int(item.get("id"))))
+                statement = await db.execute(select(Note).where(Note.user_id == user_id))
+                notes_ids = [note.id for note in statement.scalars().all()]
+                statement = await db.execute(
+                    select(Image).where(Image.id == int(item.get("id"), Image.note_id in notes_ids)))
                 image = statement.scalar_one_or_none()
                 if image is None:
                     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found by its id")
@@ -28,7 +31,7 @@ async def validate_json(data, db):
 
 
 async def create_note_serv(data: SNoteCreate, db: AsyncSession, user_id: int) -> Note:
-    await validate_json(data, db)
+    await validate_json(data, db, user_id)
 
     new_note = Note(
         title=data.title,
@@ -120,7 +123,8 @@ async def change_title_serv(data: SNoteTitleUpdate, note_id: int, db: AsyncSessi
     await db.refresh(db_note)
     return db_note
 
-#TODO: сделать валидацию json'а при обновлении
+
+# TODO: сделать валидацию json'а при обновлении
 async def update_content_serv(data, note_id: int, db: AsyncSession, user_id: int):
     await check_note_accessibility(note_id, db, user_id)
 
