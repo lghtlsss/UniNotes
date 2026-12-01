@@ -6,13 +6,13 @@ from typing import Any
 
 class SNoteCreate(BaseModel):
     title: str
-    content: dict[str, Any]
+    content: list[dict]
 
 
 class SNoteResponse(BaseModel):
     id: int
     title: str
-    content: dict[str, Any]
+    content: list[dict]
     version: int
     created_at: datetime
     updated_at: datetime
@@ -26,7 +26,7 @@ class SNoteResponse(BaseModel):
 
 
 class SNoteContentUpdate(BaseModel):
-    content: dict[str, Any]
+    content: list[dict]
     version: int
 
 

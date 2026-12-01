@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from watchfiles import awatch
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -21,7 +20,7 @@ async def get_all_notes(db: AsyncSession = Depends(get_db), user: User = Depends
     return await all_notes_serv(db, user.id)
 
 
-@router.get("read/byid/{note_id}", response_model=SNoteResponse)
+@router.get("/read/byid/{note_id}", response_model=SNoteResponse)
 async def get_single_note(note_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     return await note_by_id_serv(db, note_id, user.id)
 
@@ -37,6 +36,6 @@ async def change_content(content: SNoteContentUpdate, note_id: int, db: AsyncSes
                          user: User = Depends(get_current_user)):
     return await update_content_serv(content, note_id, db, user.id)
 
-@router.delete("delete/{note_id}")
+@router.delete("/delete/{note_id}")
 async def delete_note(note_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     return await delete_note_serv(note_id, db, user.id)

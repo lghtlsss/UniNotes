@@ -5,26 +5,30 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models import Note, Image
 from sqlalchemy import select
 from datetime import datetime, timezone
-from app.services import storage
-from json import loads
+from app.services.storage_serv import storage
 
 
-async def validate_json_on_creation(data_json):
-    data = loads(data_json)
-    if data["title"] == "":
+async def validate_json(data, db):
+    if data.title == "":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No title provided")
 
-    for item in data["content"]:
+    for item in data.content:
         if item["type"] not in ["paragraph", "image"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wrong json content headers")
-        if item["type"] == 'image' and (item.get("id") is None):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No image id")
+        if item["type"] == 'image':
+            if item.get("id") is None:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No image id")
+            else:
+                statement = await db.execute(select(Image).where(Image.id == int(item.get("id"))))
+                image = statement.scalar_one_or_none()
+                if image is None:
+                    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found by its id")
         if item["type"] == "paragraph" and (item.get("value") is None):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No paragraph content")
 
 
 async def create_note_serv(data: SNoteCreate, db: AsyncSession, user_id: int) -> Note:
-    await validate_json_on_creation(data)
+    await validate_json(data, db)
 
     new_note = Note(
         title=data.title,
@@ -70,9 +74,9 @@ async def note_by_id_serv(db: AsyncSession, note_id: int, user_id: int):
     if note is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
 
-    for item in note.content["content"]:
+    for item in note.content:
         if item.get("type") == "image":
-            image = await check_image_accessibility(item["image_id"], note_id, db, user_id)
+            image = await check_image_accessibility(int(item["id"]), note_id, db, user_id)
             item["url"] = await storage.generate_load_presigned_url(image.object_key)
 
     flag_modified(note, "content")
@@ -116,7 +120,7 @@ async def change_title_serv(data: SNoteTitleUpdate, note_id: int, db: AsyncSessi
     await db.refresh(db_note)
     return db_note
 
-
+#TODO: сделать валидацию json'а при обновлении
 async def update_content_serv(data, note_id: int, db: AsyncSession, user_id: int):
     await check_note_accessibility(note_id, db, user_id)
 
