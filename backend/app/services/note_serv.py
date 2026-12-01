@@ -6,9 +6,26 @@ from app.models import Note, Image
 from sqlalchemy import select
 from datetime import datetime, timezone
 from app.services import storage
+from json import loads
+
+
+async def validate_json_on_creation(data_json):
+    data = loads(data_json)
+    if data["title"] == "":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No title provided")
+
+    for item in data["content"]:
+        if item["type"] not in ["paragraph", "image"]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wrong json content headers")
+        if item["type"] == 'image' and (item.get("id") is None):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No image id")
+        if item["type"] == "paragraph" and (item.get("value") is None):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No paragraph content")
 
 
 async def create_note_serv(data: SNoteCreate, db: AsyncSession, user_id: int) -> Note:
+    await validate_json_on_creation(data)
+
     new_note = Note(
         title=data.title,
         content=data.content,
